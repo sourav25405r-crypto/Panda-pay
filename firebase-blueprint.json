@@ -1,0 +1,218 @@
+{
+  "entities": {
+    "AgentProfile": {
+      "title": "AgentProfile",
+      "description": "Panda Pay agent panel profile, live status, and wallet summary.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the panel owner."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Agent display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional agent email."
+        },
+        "agentCode": {
+          "type": "string",
+          "description": "Unique Panda Pay agent panel code (e.g., PP-8492)."
+        },
+        "panelActive": {
+          "type": "boolean",
+          "description": "Whether the agent panel is currently online receiving orders."
+        },
+        "availableBalancePaise": {
+          "type": "integer",
+          "description": "Available panel wallet balance in paise."
+        },
+        "totalCommissionPaise": {
+          "type": "integer",
+          "description": "Total cumulative commission earned in paise."
+        },
+        "todayPayInPaise": {
+          "type": "integer",
+          "description": "Total Pay-In volume settled in paise."
+        },
+        "todayPayoutPaise": {
+          "type": "integer",
+          "description": "Total Payout volume settled in paise."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["SILVER", "GOLD", "PLATINUM"],
+          "description": "Agent commission tier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "agentCode",
+        "panelActive",
+        "availableBalancePaise",
+        "totalCommissionPaise",
+        "todayPayInPaise",
+        "todayPayoutPaise",
+        "tier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PanelOrder": {
+      "title": "PanelOrder",
+      "description": "A Pay-In or Payout transaction order in the Panda Pay agent ledger.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["PAYIN", "PAYOUT"],
+          "description": "Order direction."
+        },
+        "channel": {
+          "type": "string",
+          "enum": ["UPI_QR", "UPI_ID", "IMPS", "BANK"],
+          "description": "Payment channel used."
+        },
+        "amountPaise": {
+          "type": "integer",
+          "description": "Order principal amount in paise."
+        },
+        "commissionPaise": {
+          "type": "integer",
+          "description": "Agent commission earned on this order in paise."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "SUCCESS", "FAILED"],
+          "description": "Settlement status."
+        },
+        "referenceUtr": {
+          "type": "string",
+          "description": "UTR or transaction reference identifier."
+        },
+        "counterparty": {
+          "type": "string",
+          "description": "Payer label or destination bank/UPI label."
+        },
+        "accountId": {
+          "type": "string",
+          "description": "Optional linked settlement account document ID."
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional agent note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "orderType",
+        "channel",
+        "amountPaise",
+        "commissionPaise",
+        "status",
+        "referenceUtr",
+        "counterparty",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SettlementAccount": {
+      "title": "SettlementAccount",
+      "description": "Linked bank account or UPI ID for Panda Pay settlements and payouts.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase UID."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["BANK", "UPI"],
+          "description": "Account type."
+        },
+        "holderName": {
+          "type": "string",
+          "description": "Account holder name."
+        },
+        "identifier": {
+          "type": "string",
+          "description": "Bank account number or UPI VPA."
+        },
+        "ifscOrProvider": {
+          "type": "string",
+          "description": "IFSC code or UPI provider name."
+        },
+        "primaryAccount": {
+          "type": "boolean",
+          "description": "Whether this is the default settlement account."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the account format is verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp()) when updated."
+        }
+      },
+      "required": [
+        "userId",
+        "accountType",
+        "holderName",
+        "identifier",
+        "ifscOrProvider",
+        "primaryAccount",
+        "verified",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/AgentProfile" },
+      "description": "Agent panel profile and wallet summary scoped to the authenticated user."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/PanelOrder" },
+      "description": "Pay-In and Payout transaction orders owned by the agent."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/SettlementAccount" },
+      "description": "Linked bank and UPI settlement accounts owned by the agent."
+    }
+  }
+}

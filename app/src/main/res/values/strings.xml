@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Panda Pay</string>
+    <string name="brand_tagline">Merchant &amp; Agent Panel</string>
+    <string name="auth_headline">Panda Pay Agent Panel</string>
+    <string name="auth_subheadline">Track Pay-In collections, instant commissions, and bank payouts from one live workspace.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="nav_panel">Panel</string>
+    <string name="nav_orders">Orders</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_deposit">Deposit</string>
+    <string name="nav_profile">Settings</string>
+    <string name="panel_status_online">ID ACTIVE • RECEIVING</string>
+    <string name="panel_status_offline">ID NOT ACTIVE</string>
+    <string name="id_inactive_deposit_required">ID Inactive • Deposit Pending</string>
+    <string name="available_balance">Available Panel Balance</string>
+    <string name="total_commission">Total Commission</string>
+    <string name="today_payin">Pay-In Volume</string>
+    <string name="today_payout">Payout Volume</string>
+    <string name="quick_payin">Add Pay-In</string>
+    <string name="quick_payout">Payout</string>
+    <string name="quick_qr">Receive QR</string>
+    <string name="recent_activity">Recent Ledger</string>
+    <string name="empty_orders_title">No orders recorded yet</string>
+    <string name="empty_orders_subtitle">Create a Pay-In collection or initiate a Payout to populate your live ledger.</string>
+    <string name="empty_accounts_title">No settlement accounts linked</string>
+    <string name="empty_accounts_subtitle">Link a Bank Account or UPI ID to withdraw your panel balance and commissions.</string>
+    <string name="security_deposit_title">Security Deposit</string>
+    <string name="security_deposit_subtitle">Deposit USDT via official Telegram to activate panel operations.</string>
+    <string name="security_deposit_min_title">Minimum 100 USDT Required</string>
+    <string name="security_deposit_min_desc">Security deposit sirf USDT mein accepted hai. Bina 100 USDT deposit ke panel activation complete nahi hoga.</string>
+    <string name="security_deposit_telegram_title">Deposit via Telegram</string>
+    <string name="security_deposit_cta">Deposit on Telegram</string>
+    <string name="open_telegram">Open Telegram</string>
+</resources>

@@ -1,0 +1,183 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAgentProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             data.agentCode is string && data.agentCode.size() >= 4 && data.agentCode.size() <= 24 &&
+             data.panelActive is bool &&
+             data.availableBalancePaise is int && data.availableBalancePaise >= 0 && data.availableBalancePaise <= 100000000000 &&
+             data.totalCommissionPaise is int && data.totalCommissionPaise >= 0 && data.totalCommissionPaise <= 100000000000 &&
+             data.todayPayInPaise is int && data.todayPayInPaise >= 0 && data.todayPayInPaise <= 100000000000 &&
+             data.todayPayoutPaise is int && data.todayPayoutPaise >= 0 && data.todayPayoutPaise <= 100000000000 &&
+             data.tier is string && data.tier in ['SILVER', 'GOLD', 'PLATINUM'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPanelOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.orderType is string && data.orderType in ['PAYIN', 'PAYOUT'] &&
+             data.channel is string && data.channel in ['UPI_QR', 'UPI_ID', 'IMPS', 'BANK'] &&
+             data.amountPaise is int && data.amountPaise > 0 && data.amountPaise <= 10000000000 &&
+             data.commissionPaise is int && data.commissionPaise >= 0 && data.commissionPaise <= 1000000000 &&
+             data.status is string && data.status in ['PENDING', 'SUCCESS', 'FAILED'] &&
+             data.referenceUtr is string && data.referenceUtr.size() >= 3 && data.referenceUtr.size() <= 64 &&
+             data.counterparty is string && data.counterparty.size() >= 1 && data.counterparty.size() <= 80 &&
+             (!('accountId' in data) || (data.accountId is string && data.accountId.size() >= 1 && data.accountId.size() <= 128)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSettlementAccount(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.accountType is string && data.accountType in ['BANK', 'UPI'] &&
+             data.holderName is string && data.holderName.size() >= 2 && data.holderName.size() <= 80 &&
+             data.identifier is string && data.identifier.size() >= 3 && data.identifier.size() <= 48 &&
+             data.ifscOrProvider is string && data.ifscOrProvider.size() >= 2 && data.ifscOrProvider.size() <= 24 &&
+             data.primaryAccount is bool &&
+             data.verified is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'agentCode', 'panelActive',
+                         'availableBalancePaise', 'totalCommissionPaise',
+                         'todayPayInPaise', 'todayPayoutPaise', 'tier',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'agentCode', 'panelActive',
+                         'availableBalancePaise', 'totalCommissionPaise',
+                         'todayPayInPaise', 'todayPayoutPaise', 'tier',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAgentProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidAgentProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().agentCode == existing().agentCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['panelActive', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'availableBalancePaise', 'totalCommissionPaise',
+                           'todayPayInPaise', 'todayPayoutPaise', 'tier', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if false;
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(orderId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'orderType', 'channel', 'amountPaise',
+                           'commissionPaise', 'status', 'referenceUtr',
+                           'counterparty', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'orderType', 'channel', 'amountPaise',
+                           'commissionPaise', 'status', 'referenceUtr',
+                           'counterparty', 'accountId', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPanelOrder(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         isValidPanelOrder(incoming(), userId) &&
+                         existing().status == 'PENDING' &&
+                         incoming().status in ['SUCCESS', 'FAILED'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().orderType == existing().orderType &&
+                         incoming().amountPaise == existing().amountPaise &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'referenceUtr', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+
+      match /accounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(accountId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'accountType', 'holderName', 'identifier',
+                           'ifscOrProvider', 'primaryAccount', 'verified',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'accountType', 'holderName', 'identifier',
+                           'ifscOrProvider', 'primaryAccount', 'verified',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidSettlementAccount(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(accountId) &&
+                         isValidSettlementAccount(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().accountType == existing().accountType &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['primaryAccount', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'holderName', 'identifier', 'ifscOrProvider',
+                             'primaryAccount', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(accountId);
+      }
+    }
+  }
+}

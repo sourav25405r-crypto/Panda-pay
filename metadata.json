@@ -1,0 +1,6 @@
+{
+  "name": "Panda Pay",
+  "description": "Agent and merchant payment panel for tracking wallet balances, pay-in and payout orders, commissions, and linked settlement accounts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
