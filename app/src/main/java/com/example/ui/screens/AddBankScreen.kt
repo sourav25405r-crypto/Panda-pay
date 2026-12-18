@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -434,8 +435,16 @@ fun AddBankScreen(
     }
   }
 
-  // Bank Name Picker Dialog
+  // Bank Name Picker Dialog with Search
   if (showBankPickerDialog) {
+    var bankSearchQuery by remember { mutableStateOf("") }
+    val filteredBanks =
+      remember(bankSearchQuery) {
+        val q = bankSearchQuery.trim()
+        if (q.isEmpty()) INDIAN_BANK_NAMES
+        else INDIAN_BANK_NAMES.filter { it.contains(q, ignoreCase = true) }
+      }
+
     Dialog(onDismissRequest = { showBankPickerDialog = false }) {
       Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -444,45 +453,75 @@ fun AddBankScreen(
       ) {
         Column(modifier = Modifier.fillMaxWidth()) {
           Text(
-            text = "Select Bank Name",
+            text = "Select Bank Name (${INDIAN_BANK_NAMES.size})",
             style = MaterialTheme.typography.titleLarge,
             color = Color.White,
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
           )
+          OutlinedTextField(
+            value = bankSearchQuery,
+            onValueChange = { bankSearchQuery = it },
+            placeholder = { Text("Search bank name...") },
+            leadingIcon = {
+              Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = "Search bank",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+              )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(10.dp),
+            colors = fieldColors,
+            modifier =
+              Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .testTag("bank_search_input"),
+          )
+          Spacer(modifier = Modifier.height(8.dp))
           HorizontalDivider(color = Color.White.copy(alpha = 0.14f))
-          LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-            items(INDIAN_BANK_NAMES) { bank ->
-              Row(
-                modifier =
-                  Modifier.fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clickable {
+          if (filteredBanks.isEmpty()) {
+            Text(
+              text = "No matching bank found",
+              style = MaterialTheme.typography.bodyMedium,
+              color = Color.White.copy(alpha = 0.7f),
+              modifier = Modifier.padding(horizontal = 20.dp, vertical = 24.dp),
+            )
+          } else {
+            LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+              items(filteredBanks) { bank ->
+                Row(
+                  modifier =
+                    Modifier.fillMaxWidth()
+                      .heightIn(min = 52.dp)
+                      .clickable {
+                        selectedBankName = bank
+                        showBankPickerDialog = false
+                      }
+                      .padding(horizontal = 20.dp, vertical = 12.dp),
+                  horizontalArrangement = Arrangement.SpaceBetween,
+                  verticalAlignment = Alignment.CenterVertically,
+                ) {
+                  Text(
+                    text = bank,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f),
+                  )
+                  RadioButton(
+                    selected = selectedBankName == bank,
+                    onClick = {
                       selectedBankName = bank
                       showBankPickerDialog = false
-                    }
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-              ) {
-                Text(
-                  text = bank,
-                  style = MaterialTheme.typography.titleMedium,
-                  color = Color.White,
-                )
-                RadioButton(
-                  selected = selectedBankName == bank,
-                  onClick = {
-                    selectedBankName = bank
-                    showBankPickerDialog = false
-                  },
-                  colors =
-                    RadioButtonDefaults.colors(
-                      selectedColor = Color(0xFF7AD3C8),
-                      unselectedColor = Color.White.copy(alpha = 0.7f),
-                    ),
-                )
+                    },
+                    colors =
+                      RadioButtonDefaults.colors(
+                        selectedColor = Color(0xFF7AD3C8),
+                        unselectedColor = Color.White.copy(alpha = 0.7f),
+                      ),
+                  )
+                }
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
               }
-              HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
             }
           }
         }
